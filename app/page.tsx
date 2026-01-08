@@ -1,63 +1,124 @@
-import Image from "next/image";
+'use client';
+
+import { useState } from 'react';
 
 export default function Home() {
+  const [yenAmount, setYenAmount] = useState<string>('');
+  const [vndAmount, setVndAmount] = useState<string>('');
+  const [exchangeRate, setExchangeRate] = useState<number | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string>('');
+
+  const fetchExchangeRate = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await fetch('https://api.exchangerate-api.com/v4/latest/JPY');
+      const data = await response.json();
+      const rate = data.rates.VND;
+      setExchangeRate(rate);
+      return rate;
+    } catch (err) {
+      setError('為替レートの取得に失敗しました');
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const convertYenToVnd = async () => {
+    const rate = await fetchExchangeRate();
+    if (rate && yenAmount) {
+      const result = parseFloat(yenAmount) * rate;
+      setVndAmount(result.toFixed(2));
+    }
+  };
+
+  const convertVndToYen = async () => {
+    const rate = await fetchExchangeRate();
+    if (rate && vndAmount) {
+      const result = parseFloat(vndAmount) / rate;
+      setYenAmount(result.toFixed(2));
+    }
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-zinc-900">
+      <main className="flex w-full max-w-md flex-col gap-8 rounded-lg bg-white p-8 shadow-lg dark:bg-zinc-800">
+        <h1 className="text-3xl font-bold text-center text-zinc-900 dark:text-zinc-50">
+          Hello Tom!
+        </h1>
+        
+        <div className="flex flex-col gap-6">
+          {/* 日本円入力 */}
+          <div className="flex flex-col gap-2">
+            <label htmlFor="yen" className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+              日本円 (JPY)
+            </label>
+            <input
+              id="yen"
+              type="number"
+              value={yenAmount}
+              onChange={(e) => setYenAmount(e.target.value)}
+              placeholder="金額を入力"
+              className="rounded-lg border border-zinc-300 px-4 py-3 text-lg focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-zinc-600 dark:bg-zinc-700 dark:text-zinc-50"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </div>
+
+          {/* ベトナムドン入力 */}
+          <div className="flex flex-col gap-2">
+            <label htmlFor="vnd" className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+              ベトナムドン (VND)
+            </label>
+            <input
+              id="vnd"
+              type="number"
+              value={vndAmount}
+              onChange={(e) => setVndAmount(e.target.value)}
+              placeholder="金額を入力"
+              className="rounded-lg border border-zinc-300 px-4 py-3 text-lg focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-zinc-600 dark:bg-zinc-700 dark:text-zinc-50"
+            />
+          </div>
+
+          {/* 変換ボタン */}
+          <div className="flex flex-col gap-3">
+            <button
+              onClick={convertYenToVnd}
+              disabled={loading || !yenAmount}
+              className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white transition-colors hover:bg-blue-700 disabled:bg-zinc-400 disabled:cursor-not-allowed"
+            >
+              {loading ? '変換中...' : 'YEN → VND'}
+            </button>
+            
+            <button
+              onClick={convertVndToYen}
+              disabled={loading || !vndAmount}
+              className="rounded-lg bg-green-600 px-6 py-3 font-semibold text-white transition-colors hover:bg-green-700 disabled:bg-zinc-400 disabled:cursor-not-allowed"
+            >
+              {loading ? '変換中...' : 'VND → YEN'}
+            </button>
+          </div>
+
+          {/* 為替レート表示 */}
+          {exchangeRate && (
+            <div className="rounded-lg bg-zinc-100 p-4 text-center dark:bg-zinc-700">
+              <p className="text-sm text-zinc-600 dark:text-zinc-300">
+                現在の為替レート
+              </p>
+              <p className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+                1 JPY = {exchangeRate.toFixed(2)} VND
+              </p>
+            </div>
+          )}
+
+          {/* エラー表示 */}
+          {error && (
+            <div className="rounded-lg bg-red-100 p-4 text-center dark:bg-red-900">
+              <p className="text-sm text-red-700 dark:text-red-200">
+                {error}
+              </p>
+            </div>
+          )}
         </div>
       </main>
     </div>
